@@ -1,0 +1,31 @@
+import postcssGlobalData from '@csstools/postcss-global-data'
+import { defineConfig, loadEnv, type Plugin } from 'vite'
+import react from '@vitejs/plugin-react'
+import postcssCustomMedia from 'postcss-custom-media'
+import { weatherApi } from './server/weatherApi.ts'
+
+function weatherPlugin(mode: string): Plugin {
+  const { OPENWEATHER_API_KEY } = loadEnv(mode, '.', 'OPENWEATHER_API_KEY')
+  const handler = weatherApi(OPENWEATHER_API_KEY?.trim() ?? '')
+  return {
+    name: 'weather-api',
+    configureServer(server) {
+      server.middlewares.use('/api/weather', handler)
+    },
+    configurePreviewServer(server) {
+      server.middlewares.use('/api/weather', handler)
+    },
+  }
+}
+
+export default defineConfig(({ mode }) => ({
+  plugins: [react(), weatherPlugin(mode)],
+  css: {
+    postcss: {
+      plugins: [
+        postcssGlobalData({ files: ['./src/theme.css'] }),
+        postcssCustomMedia(),
+      ],
+    },
+  },
+}))

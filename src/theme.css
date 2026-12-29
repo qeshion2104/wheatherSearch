@@ -1,0 +1,194 @@
+/* Figma: Mobile is the default. Desktop switches the weather and history to rows. */
+@custom-media --mobile-compact (max-width: 23rem);
+@custom-media --desktop (min-width: 42rem);
+@custom-media --desktop-wide (min-width: 56rem);
+
+/* 1. Theme variables */
+:root {
+  --color-scheme: light;
+  --sky: #ac90e6 url("./assets/bg-light.png") center / cover no-repeat;
+  --ink: #1c132d;
+  --muted: #423058;
+  --placeholder: #505050;
+  --input-bg: rgb(255 255 255 / 44%);
+  --accent: #6634a8;
+  --action: #6c40b5;
+  --action-ink: #fff;
+  --panel: rgb(255 255 255 / 20%);
+  --outline: rgb(255 255 255 / 50%);
+  --surface: rgb(255 255 255 / 22%);
+  --row: rgb(255 255 255 / 40%);
+  --icon-bg: #fff;
+  --icon-ink: #645972;
+  --icon-line: transparent;
+  --shadow: 0 4px 10px rgb(52 27 99 / 14%);
+  --focus: #391874;
+  --error-bg: #fff0ef;
+  --error-ink: #922237;
+  --font: "Noto Sans", "Segoe UI", "Microsoft JhengHei", sans-serif;
+  --body-size: 0.875rem;
+  --page-width: 43.75rem;
+  --toolbar-radius: 0.625rem;
+  --toolbar-height: 2.75rem;
+  --gap: 0.625rem;
+  --panel-inset: clamp(0.75rem, 5vw, 1.25rem);
+  --history-inset: clamp(0.625rem, 4vw, 1.25rem);
+  --panel-radius: 1.25rem;
+  --row-radius: 1rem;
+}
+
+:root[data-theme="dark"] {
+  --color-scheme: dark;
+  --sky: #4936a9 url("./assets/bg-dark.png") center / cover no-repeat;
+  --ink: #fff;
+  --muted: #f0eafa;
+  --placeholder: #c4c4c4;
+  --input-bg: var(--surface);
+  --accent: #fff;
+  --action: #28124d;
+  --panel: rgb(26 26 26 / 30%);
+  --outline: transparent;
+  --surface: rgb(26 26 26 / 34%);
+  --row: rgb(26 26 26 / 52%);
+  --icon-bg: transparent;
+  --icon-ink: #e0d7ef;
+  --icon-line: #b7adca;
+  --shadow: none;
+  --focus: #ffdf73;
+  --error-bg: #4b1b42;
+  --error-ink: #ffe2e6;
+}
+
+@media (--desktop) {
+  :root {
+    --body-size: 1rem;
+    --toolbar-radius: 1.25rem;
+    --toolbar-height: 3.75rem;
+    --gap: 1.25rem;
+    --panel-radius: 2.5rem;
+    --panel-inset: 2.4375rem;
+    --history-inset: 1.25rem;
+  }
+}
+
+/* 2. Global defaults and accessibility */
+:root { color-scheme: var(--color-scheme); }
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font: var(--body-size)/1.45 var(--font);
+  overflow-wrap: anywhere;
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  background: var(--sky);
+}
+
+h1, h2, p, ul {
+  margin: 0;
+  padding: 0;
+  font: inherit;
+}
+
+button, input {
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+button {
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+button:disabled { cursor: progress; opacity: 0.72; }
+button:enabled:active { transform: scale(0.95); }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  button { transition: background-color 140ms, transform 140ms; }
+}
+
+/* 3. App layout, feedback and initial state */
+.weather-page {
+  width: min(var(--page-width), 100% - 2rem);
+  margin-inline: auto;
+  padding: 1.125rem 0 2rem;
+}
+
+.toolbar {
+  display: flex;
+  gap: var(--gap);
+  position: relative;
+}
+
+.search-feedback {
+  padding: 0.75rem 0 5.75rem;
+  min-height: 8.5rem;
+}
+
+.search-error {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.5rem 1rem;
+  background: var(--error-bg);
+  color: var(--error-ink);
+  border-radius: 0.875rem;
+  font-size: 0.875rem;
+}
+
+.search-error button { font-weight: 700; min-height: 2.5rem; text-decoration: underline; }
+
+.weather-panel {
+  position: relative;
+  padding: var(--panel-inset);
+  border: 1px solid var(--outline);
+  border-radius: var(--panel-radius);
+  background: var(--panel);
+  backdrop-filter: blur(1.25rem);
+}
+
+.weather-placeholder {
+  min-height: 10rem;
+  width: 52%;
+  padding: 1rem 0 2rem;
+}
+
+.weather-placeholder p { margin-top: 0.75rem; }
+
+@media (--desktop) {
+  .weather-page { padding-top: 1.625rem; }
+  .search-feedback { min-height: 7rem; padding-bottom: 4.5rem; }
+  .search-feedback:has(.search-error) { padding-bottom: 7rem; }
+}
+
+@media (--desktop-wide) {
+  /* Keep the search form aligned with the panel and place the switch beside it. */
+  /* .toolbar > [role="switch"] {
+    position: absolute;
+    left: calc(100% + var(--gap));
+  } */
+}

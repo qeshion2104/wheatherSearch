@@ -1,0 +1,54 @@
+.weather {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-areas:
+    "heading ."
+    "temp condition"
+    "range humidity"
+    "city time"
+    "detail detail";
+  align-items: end;
+  gap: 0.125rem 0.375rem;
+  padding-inline: 0.3rem;
+}
+
+.weather h1 { grid-area: heading; }
+.temperature {
+  grid-area: temp;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: clamp(3.125rem, 16vw, 4.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
+.range { grid-area: range; }
+.range abbr { text-decoration: none; }
+.location { grid-area: city; }
+.weather time { grid-area: time; }
+.humidity { grid-area: humidity; }
+.condition { grid-area: condition; }
+.description { grid-area: detail; font-size: 0.8125rem; }
+.description::first-letter { text-transform: uppercase; }
+.location, .weather time, .humidity, .condition, .description { color: var(--muted); }
+.weather time, .humidity, .condition, .description { text-align: right; }
+
+@media (--mobile-compact) {
+  .weather { font-size: 0.8125rem; }
+  .weather time { font-size: 0.75rem; }
+}
+
+@media (--desktop) {
+  .weather {
+    padding: 0.375rem 0.625rem 0;
+    grid-template-columns: auto auto auto auto;
+    grid-template-areas:
+      "heading heading . ."
+      "temp temp . ."
+      "range range . ."
+      "city time humidity condition"
+      "detail detail detail detail";
+    column-gap: 1rem;
+  }
+  .weather time, .humidity { text-align: center; }
+  .temperature { font-size: 6.75rem; line-height: 0.97; }
+}

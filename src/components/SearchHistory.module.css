@@ -1,0 +1,67 @@
+.history {
+  margin-top: 1rem;
+  border-radius: 1.5rem;
+  padding: 1.375rem var(--history-inset) 1.5rem;
+  background: var(--surface);
+}
+
+.history h2 { margin: 0 0 1.35rem 0.25rem; }
+.empty { padding: 1rem; color: var(--muted); text-align: center; }
+
+.history ul {
+  list-style: none;
+  display: grid;
+  gap: 1.125rem;
+}
+
+.history li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-areas: "city search delete" "time search delete";
+  align-items: center;
+  column-gap: 0.5rem;
+  background: var(--row);
+  border-radius: var(--row-radius);
+  min-height: 3.75rem;
+  padding: 0.625rem;
+}
+
+.location { grid-area: city; }
+.history time { grid-area: time; font-size: 0.6875rem; }
+.history button {
+  position: relative;
+  grid-area: search;
+  width: 2.125rem;
+  height: 2.125rem;
+  border-radius: 50%;
+  background: var(--icon-bg);
+  border: 1px solid var(--icon-line);
+  box-shadow: var(--shadow);
+  color: var(--icon-ink);
+}
+
+.history .deleteButton { grid-area: delete; }
+.history button::after { content: ""; position: absolute; inset: -5px; }
+
+@media (hover: hover) {
+  .history button:enabled:hover {
+    background: var(--action);
+    color: var(--action-ink);
+  }
+}
+
+@media (--mobile-compact) {
+  .history li { padding-inline: 0.5rem; }
+  .history time { font-size: 0.625rem; }
+}
+
+@media (--desktop) {
+  .history { margin-top: 1.125rem; }
+  .history li {
+    padding: 0.625rem 0.9375rem 0.625rem 1.3125rem;
+    grid-template-columns: minmax(0, 1fr) auto auto auto;
+    grid-template-areas: "city time search delete";
+    column-gap: 0.625rem;
+  }
+  .history time { font-size: 0.875rem; }
+}

@@ -1,0 +1,18 @@
+.switcher {
+  flex: none;
+  width: var(--toolbar-height);
+  min-height: var(--toolbar-height);
+  border: 1px solid var(--outline);
+  border-radius: var(--toolbar-radius);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+.switcher svg { width: 48%; height: auto; }
+
+@media (hover: hover) {
+  .switcher:hover {
+    background: var(--action);
+    color: var(--action-ink);
+  }
+}

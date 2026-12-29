@@ -1,0 +1,16 @@
+.illustration {
+  pointer-events: none;
+  position: absolute;
+  width: min(47%, 11.25rem);
+  top: -4.5rem;
+  right: 0.4rem;
+  z-index: -1;
+}
+
+@media (--desktop) {
+  .illustration {
+    width: 20.25rem;
+    top: -6.5rem;
+    right: 1rem;
+  }
+}

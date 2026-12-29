@@ -5,7 +5,8 @@ export const productionOrigin = 'https://wheather-search.vercel.app'
 
 export type WeatherAccess =
   | { kind: 'vite' }
-  | { kind: 'vercel' | 'server', origin: string }
+  | { kind: 'server', origin: string }
+  | { kind: 'vercel', origin: string, verifyBot: () => Promise<{ isBot: boolean }> }
 
 const windowMs = 60_000
 const maxPerIp = 10

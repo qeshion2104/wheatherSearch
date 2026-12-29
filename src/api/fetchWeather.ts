@@ -28,8 +28,14 @@ export async function fetchWeather(query: string, signal: AbortSignal) {
   if (response.status === 204) throw new Error(messages[404])
   if (!response.ok) {
     if (response.status === 429) throw new SearchLimitError(response.headers.get('Retry-After'))
-    if (response.status === 403 || response.status === 500) {
+    if (response.status === 403 || response.status === 500 || response.status === 503) {
       const body = await response.json().catch(() => null)
+      if (body?.code === 'BOT_DENIED' || (response.status === 403 && !body)) {
+        throw new Error('Browser verification failed. Refresh the page and try again.')
+      }
+      if (body?.code === 'BOT_CHECK_UNAVAILABLE') {
+        throw new Error('Browser verification is temporarily unavailable. Please try again later.')
+      }
       if (body?.code === 'ORIGIN_DENIED') {
         throw new Error('Open the weather site in your browser and search from there.')
       }

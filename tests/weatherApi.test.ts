@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { test, type TestContext } from 'node:test'
 import { weatherApi } from '../server/weatherApi.ts'
 import { createSearchLimiter, productionOrigin } from '../server/weatherAccess.ts'
+import { createWeatherLookup } from '../server/weatherCache.ts'
 import { parseLocation } from '../server/parseLocation.ts'
 import { isWeatherReport } from '../shared/weather.ts'
 
@@ -16,7 +17,7 @@ const conditions = {
   dt: 1661996460, timezone: 28800,
 }
 
-async function setup(t: TestContext, responses: Response[], apiKey = key) {
+async function setup(t: TestContext, responses: Response[], apiKey = key, verifyBot?: () => Promise<{ isBot: boolean }>) {
   const calls: URL[] = []
   t.mock.method(globalThis, 'fetch', async (url: URL) => {
     calls.push(url)
@@ -25,7 +26,13 @@ async function setup(t: TestContext, responses: Response[], apiKey = key) {
     return result
   })
 
-  const server = createServer(weatherApi(apiKey, { kind: 'vite' }))
+  const handler = weatherApi(apiKey, verifyBot
+    ? { kind: 'vercel', origin: productionOrigin, verifyBot }
+    : { kind: 'vite' })
+  const server = createServer((req, res) => {
+    if (verifyBot) req.headers.host = new URL(productionOrigin).host
+    void handler(req, res)
+  })
   server.listen(0, '127.0.0.1')
   await once(server, 'listening')
   t.after(() => { server.close() })
@@ -35,7 +42,7 @@ async function setup(t: TestContext, responses: Response[], apiKey = key) {
   return {
     calls,
     base,
-    get: (query = '') => client(base + query, { headers: { referer: base } }),
+    get: (query = '') => client(base + query, { headers: { referer: verifyBot ? productionOrigin : base } }),
   }
 }
 
@@ -93,6 +100,91 @@ test('keeps city text in q and ignores client overrides of upstream parameters',
   assert.deepEqual(calls[0].searchParams.getAll('limit'), ['5'])
   assert.equal(calls[0].searchParams.has('units'), false)
   assert.deepEqual(calls[1].searchParams.getAll('units'), ['metric'])
+})
+
+test('caches a normalized location for exactly five minutes without extending its lifetime', async t => {
+  let now = 1000
+  t.mock.method(Date, 'now', () => now)
+  const { get, calls } = await setup(t, [
+    Response.json([place]), Response.json(conditions),
+    Response.json([place]), Response.json({ ...conditions, dt: conditions.dt + 300 }),
+  ])
+  const first = await (await get('?q=Taipei,TW')).json()
+  now += 299_999
+  const hit = await get('?q=%20TAIPEI%20,%20Taiwan')
+  assert.equal(hit.headers.get('cache-control'), 'no-store')
+  assert.deepEqual(await hit.json(), first)
+  assert.equal(calls.length, 2)
+  now++
+  const fresh = await get('?q=taipei,tw')
+  assert.equal((await fresh.json()).observedAt, (conditions.dt + 300) * 1000)
+  assert.equal(calls.length, 4)
+})
+
+test('keeps separate cache entries for explicit countries and an unspecified country', async t => {
+  const { get, calls } = await setup(t, ['FR', 'US', 'FR'].flatMap(country => [
+    Response.json([{ ...place, name: 'Paris', country }]), Response.json(conditions),
+  ]))
+  for (const [q, country] of [['Paris,FR', 'FR'], ['Paris,US', 'US'], ['Paris', 'FR'], ['paris,us', 'US']]) {
+    assert.equal((await (await get('?q=' + q)).json()).country, country)
+  }
+  assert.equal(calls.length, 6)
+})
+
+test('shares pending weather requests and only cancels when the last reader disconnects', async t => {
+  const signals: AbortSignal[] = []
+  t.mock.method(globalThis, 'fetch', async (_: URL, { signal }: RequestInit) => {
+    assert(signal)
+    signals.push(signal)
+    if (signals.length === 1) return Response.json([place])
+    if (signals.length === 2) return Response.json(conditions)
+    return new Promise((_, reject) => {
+      signal.addEventListener('abort', () => reject(signal.reason), { once: true })
+    })
+  })
+  const lookup = createWeatherLookup(key)
+  const a = new AbortController()
+  const b = new AbortController()
+  const city = { city: 'Taipei', country: 'TW' }
+  const first = lookup(city, a.signal)
+  const second = lookup(city, b.signal)
+  assert.equal(signals.length, 1)
+  a.abort()
+  assert.equal(signals[0].aborted, false)
+  await first
+  assert.equal((await second)?.city, city.city)
+  assert.equal(signals.length, 2)
+  const last = lookup({ ...city, city: 'Tainan' }, b.signal)
+  b.abort()
+  assert.equal(signals[2].aborted, true)
+  await assert.rejects(last, { name: 'AbortError' })
+})
+
+test('verifies every Vercel search before sharing weather and fails closed on verification errors', async t => {
+  let checks = 0
+  const { get, calls, base } = await setup(t, [
+    Response.json([place]), Response.json(conditions),
+  ], key, async () => {
+    checks++
+    if (checks === 3) throw new Error(key)
+    return { isBot: checks === 1 || checks === 4 }
+  })
+  const query = '?q=Taipei,TW'
+  assert.equal((await client(base + query)).status, 403)
+  assert.equal(checks, 0)
+  const denied = await get(query)
+  assert.equal(denied.status, 403)
+  assert.deepEqual(await denied.json(), { code: 'BOT_DENIED' })
+  assert.equal(calls.length, 0)
+  assert.equal((await get(query)).status, 200)
+  const unavailable = await get(query)
+  assert.equal(unavailable.status, 503)
+  assert.deepEqual(await unavailable.json(), { code: 'BOT_CHECK_UNAVAILABLE' })
+  assert.equal((await get(query)).status, 403)
+  for (let i = 0; i < 6; i++) assert.equal((await get(query)).status, 200)
+  assert.equal((await get(query)).status, 429)
+  assert.equal(checks, 10)
+  assert.equal(calls.length, 2)
 })
 
 test('rejects markup and overlong searches before calling OpenWeather', async t => {
@@ -186,7 +278,9 @@ test('Vercel requires the configured site and has no shared cap across client IP
     upstreamCount++
     return Response.json([])
   })
-  const handler = weatherApi(key, { kind: 'vercel', origin: productionOrigin })
+  const handler = weatherApi(key, {
+    kind: 'vercel', origin: productionOrigin, verifyBot: async () => ({ isBot: false }),
+  })
   const server = createServer((req, res) => {
     req.headers.host = new URL(productionOrigin).host
     void handler(req, res)

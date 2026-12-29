@@ -19,6 +19,9 @@ function weatherPlugin(mode: string): Plugin {
 }
 
 export default defineConfig(({ mode }) => ({
+  define: {
+    'import.meta.env.VERCEL_BUILD': JSON.stringify(process.env.VERCEL === '1'),
+  },
   plugins: [react(), weatherPlugin(mode)],
   css: {
     postcss: {

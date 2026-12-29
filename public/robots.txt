@@ -1,0 +1,26 @@
+# Put the more specific opt-outs before Applebot for first-match parsers.
+User-agent: Applebot-Extended
+User-agent: Google-Extended
+Disallow: /
+
+# Search engines and social link previews may fetch the site and its assets.
+User-agent: Googlebot
+User-agent: Bingbot
+User-agent: DuckDuckBot
+User-agent: Applebot
+User-agent: Baiduspider
+User-agent: YandexBot
+User-agent: Slurp
+User-agent: facebookexternalhit
+User-agent: Twitterbot
+User-agent: LinkedInBot
+User-agent: Slackbot-LinkExpanding
+User-agent: Discordbot
+User-agent: TelegramBot
+User-agent: WhatsApp
+Disallow: /api/
+
+User-agent: *
+Disallow: /
+
+Sitemap: https://wheather-search.vercel.app/sitemap.xml

@@ -9,9 +9,8 @@ import { useWeatherSearch } from './hooks/useWeatherSearch'
 
 export default function App() {
   const [query, setQuery] = useState('')
-  const { report, history, request, search, removeEntry, resetSearch } = useWeatherSearch()
+  const { report, history, request, search, removeEntry, toggleEntryFavorite, resetSearch } = useWeatherSearch()
   const isLoading = request.status === 'loading'
-  const pending = isLoading ? request.query : undefined
   const failure = request.status === 'error' ? request : null
 
   function handleChange(value: string) {
@@ -27,12 +26,18 @@ export default function App() {
   return (
     <main className="weather-page">
       <div className="toolbar">
-        <LocationSearch query={query} pending={pending} error={failure?.message}
+        <LocationSearch query={query} request={request} history={history}
           onChange={handleChange} onSearch={handleSearch} />
         <ThemeSwitcher />
       </div>
 
       <div className="search-feedback">
+        {request.status === 'limited' && (
+          <div className="search-error" id="search-limit">
+            <span role="alert">Too many searches.</span>
+            <span role="timer" aria-live="off">Try again in {request.secondsLeft}s</span>
+          </div>
+        )}
         {failure && (
           <div className="search-error" role="alert">
             <span id="search-error">{failure.message}</span>
@@ -44,7 +49,7 @@ export default function App() {
       </div>
 
       <p className="sr-only" role="status">
-        {isLoading ? 'Loading weather…' : report && !failure &&
+        {isLoading ? 'Loading weather…' : report && request.status === 'idle' &&
           `${locationLabel(report)}, ${Math.round(report.temperature)}° Celsius, ${report.description}`}
       </p>
       <div className="weather-panel" aria-busy={isLoading}>
@@ -55,8 +60,13 @@ export default function App() {
             <p>{isLoading ? 'Loading weather…' : 'Enter a city to see its weather.'}</p>
           </section>
         )}
-        <SearchHistory entries={history} pending={pending} onSearch={handleSearch} onRemove={removeEntry} />
+        <SearchHistory entries={history} request={request} onSearch={handleSearch}
+          onRemove={removeEntry} onToggleFavorite={toggleEntryFavorite} />
       </div>
+      <footer className="city-credit">
+        City data adapted from <a href="https://www.geonames.org/export/" referrerPolicy="no-referrer">GeoNames</a>
+        {' · '}<a href="https://creativecommons.org/licenses/by/4.0/" referrerPolicy="no-referrer">CC BY 4.0</a>
+      </footer>
     </main>
   )
 }

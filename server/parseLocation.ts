@@ -14,6 +14,8 @@ function normalize(name: string) {
 }
 
 const countries = new Map([
+  // GeoNames uses the user-assigned XK code for Kosovo.
+  ['xk', 'XK'], ['kosovo', 'XK'],
   ['usa', 'US'], ['united states of america', 'US'], ['uk', 'GB'],
   ['uae', 'AE'], ['turkey', 'TR'], ['台灣', 'TW'], ['taiwan', 'TW'],
 ])

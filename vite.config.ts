@@ -6,7 +6,7 @@ import { weatherApi } from './server/weatherApi.ts'
 
 function weatherPlugin(mode: string): Plugin {
   const { OPENWEATHER_API_KEY } = loadEnv(mode, '.', 'OPENWEATHER_API_KEY')
-  const handler = weatherApi(OPENWEATHER_API_KEY?.trim() ?? '')
+  const handler = weatherApi(OPENWEATHER_API_KEY?.trim() ?? '', { kind: 'vite' })
   return {
     name: 'weather-api',
     configureServer(server) {

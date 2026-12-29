@@ -6,7 +6,7 @@
 }
 
 .history h2 { margin: 0 0 1.35rem 0.25rem; }
-.empty { padding: 1rem; color: var(--muted); text-align: center; }
+.empty { padding: 1rem; color: var(--empty-text); text-align: center; }
 
 .history ul {
   list-style: none;
@@ -16,8 +16,8 @@
 
 .history li {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
-  grid-template-areas: "city search delete" "time search delete";
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  grid-template-areas: "city favorite search delete" "time favorite search delete";
   align-items: center;
   column-gap: 0.5rem;
   background: var(--row);
@@ -40,8 +40,11 @@
   color: var(--icon-ink);
 }
 
+.history .favoriteButton { grid-area: favorite; }
+.favoriteButton[aria-pressed="true"] { background: #ffdf73; color: #54330a; border-color: transparent; }
+.favoriteButton[aria-pressed="true"] svg { fill: currentColor; }
 .history .deleteButton { grid-area: delete; }
-.history button::after { content: ""; position: absolute; inset: -5px; }
+.history button::after { content: ""; position: absolute; inset: -4px; }
 
 @media (hover: hover) {
   .history button:enabled:hover {
@@ -59,8 +62,8 @@
   .history { margin-top: 1.125rem; }
   .history li {
     padding: 0.625rem 0.9375rem 0.625rem 1.3125rem;
-    grid-template-columns: minmax(0, 1fr) auto auto auto;
-    grid-template-areas: "city time search delete";
+    grid-template-columns: minmax(0, 1fr) auto auto auto auto;
+    grid-template-areas: "city time favorite search delete";
     column-gap: 0.625rem;
   }
   .history time { font-size: 0.875rem; }

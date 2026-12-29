@@ -10,6 +10,9 @@
   --ink: #1c132d;
   --muted: #423058;
   --placeholder: #505050;
+  --empty-text: #3e3e3e;
+  --suggestion-bg: #f8f5ff;
+  --suggestion-hover: #e8defc;
   --input-bg: rgb(255 255 255 / 44%);
   --accent: #6634a8;
   --action: #6c40b5;
@@ -43,6 +46,9 @@
   --ink: #fff;
   --muted: #f0eafa;
   --placeholder: #c4c4c4;
+  --empty-text: #cecece;
+  --suggestion-bg: #302051;
+  --suggestion-hover: #4a3471;
   --input-bg: var(--surface);
   --accent: #fff;
   --action: #28124d;
@@ -161,6 +167,7 @@ button:enabled:active { transform: scale(0.95); }
 }
 
 .search-error button { font-weight: 700; min-height: 2.5rem; text-decoration: underline; }
+.search-error [role="timer"] { font-weight: 700; font-variant-numeric: tabular-nums; }
 
 .weather-panel {
   position: relative;
@@ -178,6 +185,10 @@ button:enabled:active { transform: scale(0.95); }
 }
 
 .weather-placeholder p { margin-top: 0.75rem; }
+.weather-panel[aria-busy="false"] .weather-placeholder p { color: var(--empty-text); }
+
+.city-credit { margin-top: 1rem; text-align: center; font-size: 0.8125rem; }
+.city-credit a { color: inherit; text-underline-offset: 0.15em; }
 
 @media (--desktop) {
   .weather-page { padding-top: 1.625rem; }

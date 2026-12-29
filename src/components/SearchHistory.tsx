@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react'
 import { locationLabel } from '../../shared/weather'
-import type { HistoryEntry } from '../storage/searchHistory'
+import { historyForDisplay, type HistoryEntry } from '../storage/searchHistory'
+import type { RequestState } from '../hooks/useWeatherSearch'
 import { formatWeatherTime } from '../formatWeatherTime'
 import WeatherIcon from './WeatherIcon'
 import styles from './SearchHistory.module.css'
 
 interface SearchHistoryProps {
   entries: HistoryEntry[]
-  pending?: string
+  request: RequestState
   onSearch: (query: string) => void
   onRemove: (entry: HistoryEntry) => void
+  onToggleFavorite: (entry: HistoryEntry) => void
 }
 
-export default function SearchHistory({ entries, pending, onSearch, onRemove }: SearchHistoryProps) {
+export default function SearchHistory({ entries, request, onSearch, onRemove, onToggleFavorite }: SearchHistoryProps) {
   const title = useRef<HTMLHeadingElement>(null)
   const [notice, setNotice] = useState('')
 
@@ -31,7 +33,7 @@ export default function SearchHistory({ entries, pending, onSearch, onRemove }: 
       <span className="sr-only" role="status">{notice}</span>
       {!entries.length && <p className={styles.empty}>Search for a city to see it here.</p>}
       <ul>
-        {entries.map(entry => {
+        {historyForDisplay(entries).map(entry => {
           const label = locationLabel(entry)
           return (
             <li key={label}>
@@ -39,7 +41,13 @@ export default function SearchHistory({ entries, pending, onSearch, onRemove }: 
               <time dateTime={new Date(entry.searchedAt).toISOString()}>
                 {formatWeatherTime(entry.searchedAt)}
               </time>
-              <button type="button" aria-label={`Search ${label} again`} disabled={pending === label}
+              <button type="button" className={styles.favoriteButton} aria-label={`Favorite ${label}`}
+                aria-pressed={!!entry.isFavorite} title={entry.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+                onClick={() => onToggleFavorite(entry)}>
+                <WeatherIcon name="star" />
+              </button>
+              <button type="button" aria-label={`Search ${label} again`}
+                disabled={request.status === 'limited' || (request.status === 'loading' && request.query === label)}
                 onClick={() => onSearch(label)}>
                 <WeatherIcon name="search" />
               </button>

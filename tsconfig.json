@@ -5,6 +5,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "allowImportingTsExtensions": true,
+    "rewriteRelativeImportExtensions": true,
     "erasableSyntaxOnly": true,
     "jsx": "react-jsx",
     "types": ["vite/client"],
@@ -16,5 +17,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["src", "server", "shared", "tests", "vite.config.ts"]
+  "include": ["api", "src", "server", "shared", "tests", "vite.config.ts"]
 }
